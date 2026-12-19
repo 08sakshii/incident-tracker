@@ -26,25 +26,34 @@ exports.createIncident = async (req, res, next) => {
 
 exports.getIncidents = async (req, res, next) => {
   try {
+    const allowedKeys = new Set(["status", "severity", "q"]);
+
+    // Reject any unknown query key (e.g. literal "status[$ne]" from bracket syntax)
+    // and any non-string value (nested object operators).
+    for (const [key, value] of Object.entries(req.query)) {
+      if (!allowedKeys.has(key) || typeof value !== "string") {
+        return res
+          .status(400)
+          .json({ message: `Invalid query parameter: ${key}` });
+      }
+    }
+
     const { status, severity, q } = req.query;
     const filter = {};
 
     if (status) {
-      if (typeof status !== "string" || !STATUSES.includes(status)) {
+      if (!STATUSES.includes(status)) {
         return res.status(400).json({ message: "Invalid status filter" });
       }
       filter.status = status;
     }
     if (severity) {
-      if (typeof severity !== "string" || !SEVERITIES.includes(severity)) {
+      if (!SEVERITIES.includes(severity)) {
         return res.status(400).json({ message: "Invalid severity filter" });
       }
       filter.severity = severity;
     }
     if (q) {
-      if (typeof q !== "string") {
-        return res.status(400).json({ message: "Invalid search query" });
-      }
       filter.title = { $regex: escapeRegex(q), $options: "i" };
     }
 
