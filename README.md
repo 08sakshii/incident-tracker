@@ -25,7 +25,7 @@ dashboard shows how many incidents are open and how long they take to resolve.
 
 ## Tech stack
 
-MongoDB Atlas, Express.js, React 18 (Vite), Node.js, Mongoose, Axios, React
+MongoDB Atlas, Express 5, React 19 (Vite), Node.js, Mongoose, Axios, React
 Router, Jest and Supertest.
 
 ## Architecture
@@ -71,7 +71,7 @@ You need Node.js 18 or newer and a MongoDB connection string (a free MongoDB
 Atlas cluster works, or a local MongoDB).
 
 ```bash
-git clone https://github.com/YOUR-USERNAME/incident-tracker.git
+git clone https://github.com/08sakshii/incident-tracker.git
 cd incident-tracker
 ```
 
@@ -131,10 +131,24 @@ and stats.
 
 ## Screenshots
 
-![Dashboard](docs/dashboard.png) ![Create incident](docs/create-incident.png)
-![Incident detail and timeline](docs/incident-detail.png)
+**Dashboard: stats, filters and incident table**
 
-Demo video: https://YOUR-VIDEO-LINK
+![Dashboard](docs/dashboard.png)
+
+**Create incident form**
+
+![Create incident](docs/create-incident.png)
+
+**Incident detail: status buttons and timeline**
+
+![Incident detail](docs/incident-details.png)
+
+## Demo video
+
+[Watch the demo video on Google Drive](https://drive.google.com/file/d/12I1jfaYYKkqYi7BPQNwuDLWQKvxuDlP0/view?usp=sharing)
+
+The walkthrough covers creating an incident, a validation error, adding notes,
+changing status (including a rejected transition), and filtering.
 
 ## Known limitations
 
@@ -149,29 +163,51 @@ Demo video: https://YOUR-VIDEO-LINK
 
 ## How I used Code0
 
-I used Code0 in VS Code mainly on the backend. The full log, with prompts and
-what I checked, is in [CODE0_LOG.md](CODE0_LOG.md). Four tasks stand out:
+I used the Code0 VS Code extension mainly on the backend. The full log, with
+prompts and details, is in [CODE0_LOG.md](CODE0_LOG.md). Four tasks:
 
-1. **Incident model.** Code0 drafted the schema, enums and validation messages.
-   I checked the file and found it had used an `indexes` option that Mongoose
-   silently ignores, so no indexes were created. I replaced it with
-   `schema.index()` calls and confirmed the result.
-2. **App wiring.** I asked it to mount the routes and error handler. It
-   overwrote `app.js` and dropped `cors()` and the health route, and it claimed
-   the server was running while `server.js` was empty. I caught this by opening
-   the files and running the app, then fixed `app.js` and wrote `server.js`
-   myself.
-3. **Controllers and error handling.** The generated handlers worked, but I
-   found that `req.body` was passed straight into the database (mass
-   assignment), query filters were not validated (NoSQL operator injection), the
-   search text went into a regex unescaped, and bad JSON returned a 500. I fixed
-   each one and covered the key cases in my tests.
-4. **Pre-save hook.** The logic for `resolvedAt` was right, but it used the old
-   `next()` style, which crashed with `next is not a function` on my version of
-   Mongoose. I found it in the server log and removed the callback.
+### 1. Incident model (Mongoose schema)
 
-The main thing I learned is not to trust an AI summary on its own. After each
-task I opened the files and ran the code. I also used an AI assistant to draft
-parts of the React frontend from a written description of the API, and then
-read, ran and tested those files myself. I wrote the tests, the environment
-setup and the Git/GitHub setup.
+- **How it helped:** Drafted the schema with enums, validation messages and an
+  embedded timeline, which saved setup time.
+- **What I verified:** Read the file against my requirements and checked that
+  the indexes it claimed to add actually existed.
+- **Outcome:** It had used an `indexes` option that Mongoose ignores, and the
+  `createdAt` order was wrong. I replaced it with `schema.index()` calls.
+
+### 2. App wiring and server bootstrap
+
+- **How it helped:** Mounted the incident routes and added the error middleware.
+- **What I verified:** Opened the files and ran the app. `/api/health` returned
+  "Cannot GET", and `server.js` was empty even though Code0 said the server was
+  running.
+- **Outcome:** I merged `app.js` back (restoring `cors` and the health route),
+  wrote `server.js` and got the server connected to MongoDB Atlas.
+
+### 3. Controllers and error handling
+
+- **How it helped:** Produced working create/list/get handlers and a central
+  error handler (400 for validation errors and bad ids, 404 for missing
+  records).
+- **What I verified:** Read each handler for inputs it should not trust,
+  reviewed it with another AI assistant, and ran the API tests afterwards.
+- **Outcome:** Fixed mass assignment in `createIncident`, unvalidated query
+  filters, unescaped regex search text and a 500 on malformed JSON. The tests
+  cover these cases.
+
+### 4. Pre-save hook for `resolvedAt`
+
+- **How it helped:** Wrote the logic that sets `resolvedAt` when an incident is
+  resolved and clears it otherwise.
+- **What I verified:** Created an incident and got a 500. The server log showed
+  `next is not a function`.
+- **Outcome:** My Mongoose version no longer passes `next` to `pre` hooks, so I
+  removed the callback. Creating and resolving incidents now works.
+
+**Lesson:** Twice Code0 reported that something worked when it didn't, so after
+each task I stopped trusting the summary and checked the files and the running
+app myself.
+
+**Other AI help:** I also used AI assistants for guidance and first drafts of
+some code, including the frontend and the API tests. I ran, read and tested
+those files myself. I set up the environment, the database and the GitHub repo.
