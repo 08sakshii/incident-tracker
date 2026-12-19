@@ -27,4 +27,9 @@
   `/api/health` returned "Cannot GET".
 - **What I fixed:** Merged both versions, kept middleware in the correct order,
   wrote server.js by hand.
-- **Outcome:** Server connects to MongoDB Atlas and serves requests.
+- **Outcome:** Server connects to MongoDB Atlas and serves requests. Code0 wrote
+  the pre-save hook using next() (old Mongoose style). On my installed Mongoose
+  version this threw "next is not a function" and returned 500 on every create.
+  Found it in the server terminal stack trace, fixed by removing the next
+  parameter. Lesson: AI code may use outdated library patterns; check against
+  the installed version.

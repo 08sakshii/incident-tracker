@@ -20,7 +20,7 @@ const noteSchema = new mongoose.Schema(
       default: Date.now,
     },
   },
-  { _id: false }
+  { _id: false },
 );
 
 const incidentSchema = new mongoose.Schema(
@@ -68,19 +68,22 @@ const incidentSchema = new mongoose.Schema(
     },
     timeline: [noteSchema],
   },
-  { timestamps: true }
+  { timestamps: true },
 );
 
 incidentSchema.index({ status: 1, severity: 1 });
 incidentSchema.index({ createdAt: -1 });
 
-incidentSchema.pre("save", function (next) {
+incidentSchema.pre("save", function () {
   if (this.status === "resolved") {
     this.resolvedAt = this.resolvedAt ?? new Date();
   } else {
     this.resolvedAt = undefined;
   }
-  next();
 });
 
-module.exports = { Incident: mongoose.model("Incident", incidentSchema), SEVERITIES, STATUSES };
+module.exports = {
+  Incident: mongoose.model("Incident", incidentSchema),
+  SEVERITIES,
+  STATUSES,
+};
