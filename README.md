@@ -211,3 +211,13 @@ app myself.
 **Other AI help:** I also used AI assistants for guidance and first drafts of
 some code, including the frontend and the API tests. I ran, read and tested
 those files myself. I set up the environment, the database and the GitHub repo.
+### 5. Security Reviewer and Bug Hunter agents
+
+- **How it helped:** Reviewed the error handler and server code and produced a
+  list of findings with severities.
+- **What I verified:** Checked each finding against how Express middleware
+  works and against my tests (for example, `GET /api/incidents/123` still gets a
+  400 from the error handler, so the 404 handler does not block it).
+- **Outcome:** Accepted one low-risk defensive fix (`?? []` on the status
+  transition lookup). Rejected the other two findings with reasons, which are in
+  CODE0_LOG.md. I also used PR Reviewer and Git Helper in smaller ways.

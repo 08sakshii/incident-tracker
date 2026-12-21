@@ -121,6 +121,46 @@ the document being saved.
 nothing useful; the cause was only visible in the server log, so I now check the
 terminal first.
 
+## 5. Code0 agents: Security Reviewer and Bug Hunter
+
+**What I ran:** The Security Reviewer agent on `errorHandler.js` (it also read
+`app.js`), and the Bug Hunter agent on the server code.
+
+**What they reported:**
+
+- `console.error(err)` in the error handler leaks internal details (rated High)
+- The JSON 404 handler in `app.js` sits before `errorHandler` and breaks
+  centralised error handling (rated Medium)
+- `ALLOWED_TRANSITIONS[incident.status]` could be undefined and crash
+  `.includes()` (rated Medium, from Bug Hunter)
+
+**What I checked and decided:**
+
+- **`console.error`: rejected.** The response to the client is only the generic
+  "Internal server error". The log stays on the server, and reading it is how I
+  found the `next is not a function` bug. Removing it would hurt debugging
+  without protecting anything. The real concern is that production logs need
+  access control and redaction, so I listed it under known limitations.
+- **404 ordering: rejected.** The 404 handler is normal middleware, and Express
+  skips it when an error is being passed on. I confirmed it: an unknown route
+  returns a JSON 404, and `GET /api/incidents/123` still returns a 400 from the
+  error handler (also covered by my tests).
+- **Transition lookup: accepted as low risk.** The schema enum prevents bad
+  statuses through the API, so this could only happen if the database was edited
+  directly. I changed it to `ALLOWED_TRANSITIONS[incident.status] ?? []`.
+
+**Outcome:** One small defensive change and two findings rejected with reasons.
+Lesson: AI reviewers can overstate severity, so I checked each claim against how
+Express actually behaves and against my tests before changing anything.
+
+**Smaller uses of other agents:**
+
+- **PR Reviewer** produced a `PRD.md` from the repo. [Write what you did: e.g.
+  "I read it against the app, corrected X, and kept it in docs/" or "I did not
+  commit it because it described features the app doesn't have."]
+- **Git Helper** listed my commit history as a table. This was a minor use and
+  changed no code.
+
 ## Other AI help and my own debugging (not Code0)
 
 - **Environment setup:** Node, MongoDB Atlas, `.env`, `.gitignore`. I debugged
